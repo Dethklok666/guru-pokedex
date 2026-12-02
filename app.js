@@ -14,6 +14,8 @@
   const date = (ts) => new Date(ts * 1000).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
   const when = (ts) => new Date(ts * 1000).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const userLink = (name) => `<a href="#u/${encodeURIComponent(name)}">${esc(name)}</a>`;
+  const monHref = (nr) => `#p/${encodeURIComponent(nr)}`;
+  const typeTag = (t) => `<span class="type" style="--c:${TYPE_COLOR[t] || "#999"}">${esc(t)}</span>`;
 
   let data = null, dexByNr = {}, filter = "all";
 
@@ -48,7 +50,8 @@
       .sort((a, b) => b.battles.wins - a.battles.wins || a.battles.losses - b.battles.losses || a.user.localeCompare(b.user));
   }
   const quote = (b) => { const n = b.wins + b.losses + b.draws; return n ? Math.round((b.wins / n) * 100) + " %" : "–"; };
-  const team = (s) => `<span class="team">${String(s || "").split(",").filter(Boolean).map((n) => img(n.trim(), false)).join("")}</span>`;
+  const team = (s) => `<span class="team">${String(s || "").split(",").filter(Boolean).map((n) =>
+    `<a href="${monHref(n.trim())}" title="${esc((dexByNr[n.trim()] || {}).name || "#" + n)}">${img(n.trim(), false)}</a>`).join("")}</span>`;
 
   // --- Ansichten ------------------------------------------------------------
   function viewProfile(name) {
@@ -79,9 +82,9 @@
       return filter === "all" || (filter === "got" && c) || (filter === "miss" && !c) || (filter === "shiny" && shiny.has(String(d.nr)));
     }).map((d) => {
       const c = u.caught[String(d.nr)], sh = shiny.has(String(d.nr));
-      return `<div class="mon ${c ? "got" : "miss"}" style="--c:${TYPE_COLOR[d.types[0]] || "#999"}" title="${esc(d.name)} · ${esc(d.types.join("/"))}${c ? ` · ${c.n}× gefangen, zuerst am ${date(c.first)}` : " · noch nicht gefangen"}">
+      return `<a href="${monHref(d.nr)}" class="mon ${c ? "got" : "miss"}" style="--c:${TYPE_COLOR[d.types[0]] || "#999"}" title="${esc(d.name)} · ${esc(d.types.join("/"))}${c ? ` · ${c.n}× gefangen, zuerst am ${date(c.first)}` : " · noch nicht gefangen"}">
         ${sh ? '<span class="sh">✨</span>' : ""}${c && c.n > 1 ? `<span class="cnt">${c.n}×</span>` : ""}
-        ${img(d.nr, sh)}<div class="nr">#${d.nr}</div><div class="nm">${c ? esc(d.name) : "???"}</div></div>`;
+        ${img(d.nr, sh)}<div class="nr">#${d.nr}</div><div class="nm">${c ? esc(d.name) : "???"}</div></a>`;
     }).join("") || '<p class="empty">Hier ist noch nichts.</p>';
 
     const fights = data.battles.filter((x) => [x.a, x.b].some((n) => n.toLowerCase() === u.user.toLowerCase())).slice(0, 10);
@@ -155,26 +158,116 @@
 
   function viewRecent() {
     return `<section class="card"><h2>Neu gefangen</h2><div class="feed">
-      ${data.recent.map((r) => `<div>${img(r.species, r.shiny)}<span>${userLink(r.user)} fängt <b>${esc((dexByNr[r.species] || {}).name || "#" + r.species)}</b>${r.shiny ? " ✨" : ""}<br>
+      ${data.recent.map((r) => `<div><a href="${monHref(r.species)}">${img(r.species, r.shiny)}</a><span>${userLink(r.user)} fängt <a class="plain" href="${monHref(r.species)}"><b>${esc((dexByNr[r.species] || {}).name || "#" + r.species)}</b></a>${r.shiny ? " ✨" : ""}<br>
         <span class="muted small">${when(r.ts)}</span></span></div>`).join("") || '<p class="empty">Noch nichts gefangen.</p>'}
       </div></section>`;
+  }
+
+  // Pokédex für alle: jedes Pokémon mit Anzahl Besitzer, Klick öffnet den Eintrag
+  function viewDex() {
+    const owners = {};
+    users().forEach((u) => Object.keys(u.caught).forEach((nr) => (owners[nr] = (owners[nr] || 0) + 1)));
+    const seen = data.dex.filter((d) => owners[String(d.nr)]).length;
+    return `<section class="card"><h2>📖 Pokédex</h2>
+      <p class="muted small" style="margin-top:-4px">Tipp auf ein Pokémon für seinen Eintrag: Kampfwerte, Attacken, Typen und wer es schon hat.
+        Im Stream gefangen: <b>${seen} / ${total()}</b> Arten.</p>
+      <div class="dex">${data.dex.map((d) => {
+        const n = owners[String(d.nr)] || 0;
+        return `<a href="${monHref(d.nr)}" class="mon ${n ? "got" : "miss"}" style="--c:${TYPE_COLOR[d.types[0]] || "#999"}" title="${esc(d.name)}${n ? ` · ${n} ${n === 1 ? "Zuschauer hat" : "Zuschauer haben"} es` : ""}">
+          ${n ? `<span class="cnt">${n}👤</span>` : ""}${img(d.nr, false)}<div class="nr">#${d.nr}</div><div class="nm">${esc(d.name)}</div></a>`;
+      }).join("")}</div></section>`;
+  }
+
+  // Wirksamkeit wie im Kampfsystem: stark ×1,5, schwach ×0,67 je Zieltyp
+  function effectivenessAgainst(types) {
+    const ch = data.chart || { strong: {}, weak: {} };
+    return Object.keys(TYPE_COLOR).map((atk) => {
+      let f = 1;
+      types.forEach((t) => {
+        if ((ch.strong[atk] || []).includes(t)) f *= 1.5;
+        else if ((ch.weak[atk] || []).includes(t)) f *= 0.67;
+      });
+      return [atk, f];
+    });
+  }
+  const factor = (f) => "×" + (Math.round(f * 100) / 100).toLocaleString("de-DE");
+
+  function viewMon(nr) {
+    const d = dexByNr[String(nr)];
+    if (!d) return `<section class="card"><h2>Pokémon #${esc(nr)} gibt es hier nicht</h2><p><a href="#pokedex">← zum Pokédex</a></p></section>`;
+    const key = String(d.nr), m = (data.mons || {})[key], s = (data.species || {})[key] || {};
+    const idx = data.dex.indexOf(d), prev = data.dex[idx - 1], next = data.dex[idx + 1];
+    const owners = users().filter((u) => u.caught[key]).map((u) => ({ u, c: u.caught[key], sh: u.shinies.map(String).includes(key) }))
+      .sort((a, b) => b.c.n - a.c.n || a.c.first - b.c.first);
+    const first = owners.slice().sort((a, b) => a.c.first - b.c.first)[0];
+    const caught = owners.reduce((n, o) => n + o.c.n, 0), shinies = owners.filter((o) => o.sh).length;
+
+    const nav = `<div class="mon-nav">${prev ? `<a href="${monHref(prev.nr)}">← #${prev.nr} ${esc(prev.name)}</a>` : "<span></span>"}
+      <a href="#pokedex">Pokédex</a>${next ? `<a href="${monHref(next.nr)}">#${next.nr} ${esc(next.name)} →</a>` : "<span></span>"}</div>`;
+
+    const maxOf = (k) => Math.max(...Object.values(data.mons || {}).map((x) => x[k] || 0), 1);
+    const statRows = m ? [["KP", "hp"], ["Angriff", "atk"], ["Verteidigung", "def"], ["Initiative", "spe"]].map(([l, k]) =>
+      `<div class="sbar"><span>${l}</span><b>${m[k]}</b><i><u style="width:${Math.round((m[k] / maxOf(k)) * 100)}%"></u></i></div>`).join("") : "";
+
+    const moves = m ? m.moves.map((n) => {
+      const mv = (data.moves || {})[n] || {};
+      return `<tr><td><b>${esc(n)}</b>${mv.fx ? `<div class="muted small">${esc(mv.fx)}</div>` : ""}</td><td>${typeTag(mv.type || "Normal")}</td>
+        <td class="hide-sm">${esc(mv.cat || "")}</td><td class="num">${esc(mv.power === "Status" ? "–" : mv.power || "–")}</td>
+        <td class="num">${mv.acc ? mv.acc + " %" : "–"}</td><td class="num hide-sm">${mv.pp || "∞"}</td></tr>`;
+    }).join("") : "";
+
+    const eff = effectivenessAgainst(d.types);
+    const weak = eff.filter(([, f]) => f > 1.01).sort((a, b) => b[1] - a[1]);
+    const res = eff.filter(([, f]) => f < 0.99).sort((a, b) => a[1] - b[1]);
+    const strongVs = [...new Set(d.types.flatMap((t) => ((data.chart || {}).strong || {})[t] || []))];
+    const tagList = (list) => list.length ? list.map(([t, f]) => `<span class="tf">${typeTag(t)}<small class="muted">${factor(f)}</small></span>`).join(" ") : '<span class="muted">–</span>';
+
+    const bt = s.battles || 0;
+    const streamStats = [
+      [caught, "mal gefangen"], [owners.length, owners.length === 1 ? "Zuschauer hat es" : "Zuschauer haben es"],
+      [shinies, "Shinys ✨"], [s.tries ? Math.round((s.ok / s.tries) * 100) + " %" : "–", "Fangquote"],
+      [bt, "Kämpfe"], [bt ? Math.round((s.wins / bt) * 100) + " %" : "–", "Siegquote"],
+    ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("");
+
+    return `${nav}
+      <section class="card mon-head" style="--c:${TYPE_COLOR[d.types[0]] || "#999"}">
+        <div class="mon-pics">${img(d.nr, false, "big")}${img(d.nr, true, "big shiny")}</div>
+        <div><div class="muted">#${d.nr}${m ? ` · Stufe ${m.tier}` : ""}</div><h2>${esc(d.name)}</h2>
+          <div class="types">${d.types.map(typeTag).join(" ")}</div>
+          ${first ? `<p class="small muted">Zuerst gefangen von ${userLink(first.u.user)} am ${date(first.c.first)}</p>` : '<p class="small muted">Noch von niemandem gefangen.</p>'}</div>
+      </section>
+      ${m ? `<section class="card"><h2>Kampfwerte</h2><p class="muted small" style="margin-top:-4px">So stark ist es in den Stream-Kämpfen (alle auf Level 50).</p>${statRows}</section>` : ""}
+      ${m ? `<section class="card"><h2>Attacken</h2><div class="scroll"><table>
+        <tr><th>Attacke</th><th>Typ</th><th class="hide-sm">Art</th><th class="num">Stärke</th><th class="num">Genauigk.</th><th class="num hide-sm">AP</th></tr>${moves}</table></div></section>` : ""}
+      <section class="card"><h2>Typen im Kampf</h2>
+        <div class="eff"><b>Attacken ${d.types.length > 1 ? "seiner Typen" : "seines Typs"} sind stark gegen</b><div>${strongVs.length ? strongVs.map(typeTag).join(" ") : '<span class="muted">–</span>'}</div></div>
+        <div class="eff"><b>Nimmt mehr Schaden von</b><div>${tagList(weak)}</div></div>
+        <div class="eff"><b>Nimmt weniger Schaden von</b><div>${tagList(res)}</div></div>
+      </section>
+      <section class="card"><h2>Im Stream</h2><div class="stats">${streamStats}</div>
+        ${owners.length ? `<h3 class="sub">Wer hat ${esc(d.name)}?</h3><div class="owners">${owners.map((o) =>
+          `<span>${userLink(o.u.user)}${o.c.n > 1 ? ` <small class="muted">${o.c.n}×</small>` : ""}${o.sh ? " ✨" : ""}</span>`).join("")}</div>` : ""}
+      </section>`;
   }
 
   // --- Navigation -----------------------------------------------------------
   function route() {
     const h = decodeURIComponent(location.hash.slice(1));
     if (h.startsWith("u/")) return { view: "user", name: h.slice(2) };
-    return { view: ["sammler", "kaempfe", "orden", "neu"].includes(h) ? h : "sammler" };
+    if (h.startsWith("p/")) return { view: "mon", nr: h.slice(2), tab: "pokedex" };
+    return { view: ["sammler", "pokedex", "kaempfe", "orden", "neu"].includes(h) ? h : "sammler" };
   }
   function render() {
     if (!data) return;
     const r = route();
-    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.view === r.view));
-    $("#main").innerHTML = r.view === "user" ? viewProfile(r.name)
+    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.view === (r.tab || r.view)));
+    $("#main").innerHTML = r.view === "user" ? viewProfile(r.name) : r.view === "mon" ? viewMon(r.nr) : r.view === "pokedex" ? viewDex()
       : r.view === "kaempfe" ? viewBattles() : r.view === "orden" ? viewBadges() : r.view === "neu" ? viewRecent() : viewCollectors();
     if (r.view === "user") {
       document.title = `${r.name} · Guru Cards Pokédex`;
       document.querySelectorAll("[data-filter]").forEach((b) => (b.onclick = () => { filter = b.dataset.filter; render(); }));
+    } else if (r.view === "mon") {
+      document.title = `${(dexByNr[r.nr] || {}).name || "#" + r.nr} · Guru Cards Pokédex`;
     } else document.title = "Guru Cards Pokédex";
   }
   $("#search").onsubmit = (e) => {
