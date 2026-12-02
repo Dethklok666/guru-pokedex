@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guru Cards Pokédex</title>
+<meta name="description" content="Pokédex, Kämpfe und Orden der Zuschauer aus dem Guru-Cards-Stream – aktualisiert sich während des Streams von selbst.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <span class="eyebrow">Guru Cards · Stream</span>
+    <h1>Pokédex der Zuschauer</h1>
+    <p class="lead">Schreib im Stream, fang dein Pokémon mit <b>!catch</b> und schau hier nach, wie weit du bist.</p>
+    <form class="search" id="search" autocomplete="off">
+      <input id="q" list="names" placeholder="Deinen Whatnot-Namen eingeben …" aria-label="Whatnot-Name">
+      <datalist id="names"></datalist>
+      <button type="submit">Anzeigen</button>
+    </form>
+    <nav class="tabs" id="tabs">
+      <a href="#sammler" data-view="sammler">Sammler</a>
+      <a href="#kaempfe" data-view="kaempfe">Kämpfe</a>
+      <a href="#orden" data-view="orden">Orden</a>
+      <a href="#neu" data-view="neu">Neu gefangen</a>
+      <span class="tab-sep" aria-hidden="true"></span>
+      <a class="ext" href="hilfe.html">Befehle</a>
+      <a class="ext" href="mods.html">Für Mods 🔒</a>
+      <a class="ext" href="patchnotes.html">Patchnotes 🔒</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap" id="main"><p class="muted">Lädt …</p></main>
+<footer class="wrap muted small">
+  <p id="foot"></p>
+  <p>Hilfe: <a href="hilfe.html">Chat-Befehle für Zuschauer</a> ·
+    <a href="mods.html">Befehle für Mods 🔒</a> ·
+    <a href="patchnotes.html">Patchnotes 🔒</a></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

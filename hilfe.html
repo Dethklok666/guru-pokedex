@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guru Cards Zuschauer-Befehle · Guru Cards Pokédex</title>
+<meta name="description" content="Chat-Befehle für Zuschauer im Guru-Cards-Stream.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@700&display=swap">
+<style>
+  /* Layout: kurzer Spickzettel fürs Handy – drei Gruppen, je Befehl eine Zeile (Befehl | was passiert) */
+  :root {
+    --bg: #f6f5ef;
+    --panel: #ffffff;
+    --fg: #1d1c17;
+    --muted: #6a675b;
+    --line: #e2dfd2;
+    --accent: #a77a00;
+    --code-bg: #f1efe6;
+    --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15151a; --panel: #1d1d24; --fg: #ecebe4; --muted: #a3a091; --line: #2d2d36;
+      --accent: #ffd400; --code-bg: #26262f; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15151a; --panel: #1d1d24; --fg: #ecebe4; --muted: #a3a091; --line: #2d2d36;
+    --accent: #ffd400; --code-bg: #26262f; color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg); font: 16px/1.5 var(--font-body);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding-block: 32px 48px; display: flex; flex-direction: column; gap: 22px; }
+  header { display: flex; flex-direction: column; gap: 8px; }
+  .eyebrow { font: 700 12px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: clamp(26px, 6vw, 34px); line-height: 1.15; margin: 0; text-wrap: balance; }
+  .lead { margin: 0; color: var(--muted); }
+
+  h2 { font-size: 13px; margin: 0 0 8px; font-family: var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .list { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding: 12px 14px; align-items: baseline; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .cmd { font: 700 15px/1.3 var(--font-mono); color: var(--accent); overflow-wrap: anywhere; }
+  .row p { margin: 0; min-width: 0; }
+  .row small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+  code { font: 700 13.5px var(--font-mono); background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+
+  .how { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .how ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  footer { color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 420px) { .row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+  /* Leiste der Pokédex-Seite (oben, bleibt beim Scrollen stehen) */
+  .sitebar { position: sticky; top: 0; z-index: 5; margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  .sitebar nav { max-width: 640px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 16px; }
+  .sitebar a { color: var(--muted); text-decoration: none; font-weight: 700; font-size: 15px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
+  .sitebar a:hover { color: var(--fg); }
+  .sitebar a.on { color: var(--fg); background: var(--code-bg); }
+  .sitebar a.home { color: var(--accent); margin-right: auto; }
+  @media (max-width: 420px) { .sitebar nav { padding-inline: 10px; gap: 0; } .sitebar a { padding-inline: 7px; font-size: 14px; } }
+  body { margin: 0; }
+</style>
+</head>
+<body>
+<header class="sitebar"><nav aria-label="Seiten"><a class="home" href="./">← Pokédex</a><a href="hilfe.html" class="on">Befehle</a><a href="mods.html">Für Mods 🔒</a><a href="patchnotes.html">Patchnotes 🔒</a></nav></header>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Guru Cards · Live auf Whatnot</span>
+    <h1>Mitmachen im Stream</h1>
+    <p class="lead">Schreib einen dieser Befehle in den Chat, und im Stream passiert etwas. Manche gehen nur alle paar Minuten.</p>
+  </header>
+
+  <section>
+    <h2>Pokémon-Wiese</h2>
+    <div class="list">
+      <div class="row"><span class="cmd">schreiben</span><p>Schreib einfach etwas in den Chat: Dann läuft ein zufälliges Pokémon mit deinem Namen unten über die Wiese. Mit etwas Glück ein Shiny ✨<small>Solange du im Chat schreibst, bleibt es da. Mit <code>!join</code> lässt du es hüpfen.</small></p></div>
+      <div class="row"><span class="cmd">!catch</span><p>Versuch, dein Pokémon zu fangen. Klappt es, kommt es in deine Sammlung.<small>Siehst du einen Pokéball an deinem Namen, kannst du gerade fangen. Ein Versuch alle paar Minuten. Jedes Pokémon fängst du nur einmal, danach bekommst du neue.</small></p></div>
+      <div class="row"><span class="cmd">!dex</span><p>Zeigt deine Sammlung im Stream: wie viele von 151 du hast und deine letzten Fänge.<small>Deinen ganzen Pokédex, deine Kämpfe und Orden kannst du jederzeit hier ansehen: <a href="https://dethklok666.github.io/guru-pokedex/">dethklok666.github.io/guru-pokedex</a></small></p></div>
+    </div>
+  </section>
+
+  <section class="how" aria-label="So geht's">
+    <ol>
+      <li>Im Chat schreiben, dein Pokémon erscheint unten</li>
+      <li>Pokéball an deinem Namen? Dann <code>!catch</code> schreiben</li>
+      <li>Mit <code>!dex</code> deine Sammlung zeigen</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Kämpfe</h2>
+    <div class="list">
+      <div class="row"><span class="cmd">!team</span><p>Wurdest du für einen Kampf ausgewählt? Dann wähl dein Team aus deiner Sammlung, z. B. <code>!team 4 25 7</code>.<small>Wie viele Pokémon (3 bis 6) sagt der Streamer an. Die Nummern siehst du mit !dex oder während der Teamwahl im Stream. Dein Team bleibt geheim, bis beide gewählt haben.</small></p></div>
+      <div class="row"><span class="cmd">1, 2, 3, 4</span><p>Wenn du dran bist: Attacke wählen. Du hast 45 Sekunden.<small>Ist dein Pokémon besiegt, wählst du mit der Nummer, wen du als Nächstes schickst.</small></p></div>
+      <div class="row"><span class="cmd">!wechsel</span><p>Wenn du dran bist, kannst du statt anzugreifen ein anderes Pokémon einwechseln, z. B. <code>!wechsel 2</code>.<small>Das kostet deinen Zug. Wer zur Wahl steht, siehst du im Stream unter den Attacken.</small></p></div>
+      <div class="row"><span class="cmd">🏅 Orden</span><p>Sammle 8 Orden: Der Streamer lässt dich nacheinander gegen 8 Orden-Gegner antreten, immer gegen den nächsten, dessen Orden dir noch fehlt. Gewinnst du, gehört dir sein Orden für immer.<small>Vor jedem Orden-Kampf wählst du dein Team neu mit <code>!team</code>, genau so viele Pokémon, wie der Gegner hat (am Anfang 3, am Ende 6). Verlierst du, versuchst du es später nochmal gegen denselben Gegner.</small></p></div>
+      <div class="row"><span class="cmd">!orden</span><p>Zeigt deine Orden im Stream: gesammelte farbig, fehlende grau, und wer dein nächster Gegner ist.<small>Mit <code>!orden name</code> die von jemand anderem.</small></p></div>
+      <div class="row"><span class="cmd">🏆 Trainer</span><p>Trainer-Herausforderung: Hast du alle 8 Orden, kann dich der Streamer gegen die Trainer des Streams antreten lassen, nacheinander bis zum Champ (aktuell 5 Trainer). Du wählst mit <code>!team</code> genau 6 Pokémon und kämpfst wie oben.<small>Du brauchst alle 8 Orden und mindestens 6 gefangene Pokémon. Vor jedem Kampf stellt sich der Trainer mit Bild und Spruch vor, der Ansager spricht mit. Nach jedem Sieg wird dein Team geheilt, aber du behältst dieselben 6 bis zum Schluss. Verlierst du, ist die Herausforderung vorbei.</small></p></div>
+      <div class="row"><span class="cmd">!tipp</span><p>Tipp, wer den Kampf gewinnt: <code>!tipp 1</code> oder <code>!tipp 2</code>.<small>Geht, bis die erste Attacke fällt. Am Ende siehst du im Stream, ob du richtig lagst. Nicht bei Orden-Kämpfen und der Trainer-Herausforderung.</small></p></div>
+      <div class="row"><span class="cmd">!bilanz</span><p>Zeigt deine Kampf-Bilanz: Siege, Niederlagen, Platz und wie viele deiner Tipps richtig waren.<small>Mit <code>!bilanz name</code> die von jemand anderem.</small></p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Mitmachen</h2>
+    <div class="list">
+      <div class="row"><span class="cmd">1, 2, 3 …</span><p>Bei einer Umfrage abstimmen: einfach die Nummer deiner Antwort schreiben.</p></div>
+      <div class="row"><span class="cmd">!giveaway</span><p>Läuft im Stream ein Giveaway, trägst du dich damit ein. Der Gewinner wird zufällig gezogen.</p></div>
+      <div class="row"><span class="cmd">!wunsch</span><p>Wünsch dir etwas, z. B. <code>!wunsch Glurak ex</code>. Dein Wunsch landet auf der Wunschliste des Streamers.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Grüßen &amp; feiern</h2>
+    <div class="list">
+      <div class="row"><span class="cmd">!hallo</span><p>Sag Hallo, du wirst im Stream begrüßt.<small>Geht auch mit <code>!hi</code>.</small></p></div>
+      <div class="row"><span class="cmd">!danke</span><p>Sag Danke, sichtbar für alle.</p></div>
+      <div class="row"><span class="cmd">!gg</span><p>Für einen guten Pull.</p></div>
+      <div class="row"><span class="cmd">!konfetti</span><p>Konfetti für alle 🎉</p></div>
+      <div class="row"><span class="cmd">!hype</span><p>Mach Stimmung für den nächsten Hit.</p></div>
+      <div class="row"><span class="cmd">!meddl</span><p>Ein Meme-Sound für alle.</p></div>
+    </div>
+  </section>
+
+  <footer>Viel Spaß im Stream! Geht ein Befehl gerade nicht, war er vermutlich eben erst dran – einfach später nochmal.</footer>
+</div>
+</body>
+</html>
