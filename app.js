@@ -37,6 +37,15 @@
 
   // --- Auswertungen ---------------------------------------------------------
   const total = () => data.dex.length;
+  // Generationen (z. B. [151, 251]): die nächste ist erst nach allen Pokémon der vorigen fangbar
+  const gens = () => (data.gens && data.gens.length ? data.gens : [total()]);
+  const genOf = (nr) => { const g = gens(); const i = g.findIndex((lim) => nr <= lim); return i < 0 ? g.length : i + 1; };
+  const genStart = (i) => (i ? gens()[i - 1] + 1 : 1);
+  function limitFor(u) {
+    for (const lim of gens().slice(0, -1)) if (data.dex.some((d) => d.nr <= lim && !u.caught[String(d.nr)])) return lim;
+    return gens()[gens().length - 1];
+  }
+  const totalFor = (u) => data.dex.filter((d) => d.nr <= limitFor(u)).length;
   const users = () => Object.values(data.users);
   const caughtCount = (u) => Object.keys(u.caught).length;
   const badgeCount = (u) => Object.keys(u.badges).length;
@@ -61,11 +70,11 @@
         <p class="muted">Noch nichts gefangen oder anders geschrieben? Der Name muss so sein wie bei Whatnot.
         Wer im Stream schreibt, bekommt ein Pokémon auf die Wiese – mit <b>!catch</b> fängst du es.</p></section>`;
     }
-    const got = caughtCount(u), pct = Math.round((got / total()) * 100);
+    const got = caughtCount(u), max = totalFor(u), pct = Math.min(100, Math.round((got / max) * 100));
     const rank = collectorRanking().indexOf(u) + 1;
     const b = u.battles, bt = b.wins + b.losses + b.draws;
     const stats = [
-      [`${got} / ${total()}`, "gefangen"], [u.shinies.length, "Shinys ✨"], [`${badgeCount(u)} / ${data.gyms.length}`, "Orden"],
+      [`${got} / ${max}`, "gefangen"], [u.shinies.length, "Shinys ✨"], [`${badgeCount(u)} / ${data.gyms.length}`, "Orden"],
       [rank ? `#${rank}` : "–", "Platz Sammler"], [bt ? `${b.wins}–${b.losses}${b.draws ? "–" + b.draws : ""}` : "–", "Kämpfe (S–N)"],
       [u.bets.total ? `${u.bets.right} / ${u.bets.total}` : "–", "Tipps richtig"],
     ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("");
@@ -77,6 +86,30 @@
     }).join("");
 
     const shiny = new Set(u.shinies.map(String));
+    const lim = limitFor(u);
+    const tile = (d) => {
+      const c = u.caught[String(d.nr)], sh = shiny.has(String(d.nr));
+      return `<a href="${monHref(d.nr)}" class="mon ${c ? "got" : "miss"}" style="--c:${TYPE_COLOR[d.types[0]] || "#999"}" title="${esc(d.name)} · ${esc(d.types.join("/"))}${c ? ` · ${c.n}× gefangen, zuerst am ${date(c.first)}` : " · noch nicht gefangen"}">
+        ${sh ? '<span class="sh">✨</span>' : ""}${c && c.n > 1 ? `<span class="cnt">${c.n}×</span>` : ""}
+        ${img(d.nr, sh)}<div class="nr">#${d.nr}</div><div class="nm">${c ? esc(d.name) : "???"}</div></a>`;
+    };
+    const keep = (d) => {
+      const c = u.caught[String(d.nr)];
+      return filter === "all" || (filter === "got" && c) || (filter === "miss" && !c) || (filter === "shiny" && shiny.has(String(d.nr)));
+    };
+    // je Generation ein Abschnitt; noch gesperrte Generationen nur als Hinweis
+    const dexHtml = gens().map((g, i) => {
+      const list = data.dex.filter((d) => genOf(d.nr) === i + 1);
+      if (!list.length) return "";
+      const have = list.filter((d) => u.caught[String(d.nr)]).length;
+      const head = gens().length > 1 ? `<h3 class="sub">${i + 1}. Generation <span class="muted small">· ${have} / ${list.length}</span></h3>` : "";
+      if (genStart(i) > lim) {
+        return `${head}<p class="locked">🔒 Wird freigeschaltet, sobald du alle ${gens()[i - 1] - genStart(i - 1) + 1} aus der ${i}. Generation gefangen hast.
+          Dann spawnen bei dir auch #${genStart(i)}–${g}.</p>`;
+      }
+      const tiles = list.filter(keep).map(tile).join("");
+      return `${head}<div class="dex">${tiles || '<p class="empty">Hier ist noch nichts.</p>'}</div>`;
+    }).join("");
     const mons = data.dex.filter((d) => {
       const c = u.caught[String(d.nr)];
       return filter === "all" || (filter === "got" && c) || (filter === "miss" && !c) || (filter === "shiny" && shiny.has(String(d.nr)));
@@ -98,7 +131,7 @@
         <div class="stats">${stats}</div>
       </section>
       <section class="card"><h2>Orden</h2><div class="badges">${badges}</div></section>
-      <section class="card"><h2>Pokédex</h2><div class="filters">${fb(filter)}</div><div class="dex">${mons}</div></section>
+      <section class="card"><h2>Pokédex</h2><div class="filters">${fb(filter)}</div>${gens().length > 1 ? dexHtml : `<div class="dex">${mons}</div>`}</section>
       ${fights.length ? `<section class="card"><h2>Letzte Kämpfe</h2><div class="scroll">${battleTable(fights, u.user)}</div></section>` : ""}
       ${ch.length ? `<section class="card"><h2>Trainer-Herausforderung</h2><table><tr><th>Datum</th><th>Ergebnis</th><th class="num">Trainer besiegt</th></tr>
         ${ch.map((c) => `<tr><td>${date(c.ts)}</td><td>${challengeResult(c.result)}</td><td class="num">${c.beaten} / ${c.total}</td></tr>`).join("")}</table></section>` : ""}`;
@@ -121,7 +154,7 @@
     return `<section class="card"><h2>🏆 Sammler-Rangliste</h2><div class="scroll"><table>
       <tr><th class="rank">#</th><th>Name</th><th class="num">Gefangen</th><th class="num">Shinys</th><th class="num hide-sm">Orden</th></tr>
       ${list.map((u, i) => `<tr><td class="rank">${["🥇", "🥈", "🥉"][i] || i + 1}</td><td>${userLink(u.user)}</td>
-        <td class="num"><b>${caughtCount(u)}</b> / ${total()}</td><td class="num">${u.shinies.length || ""}</td>
+        <td class="num"><b>${caughtCount(u)}</b> / ${totalFor(u)}</td><td class="num">${u.shinies.length || ""}</td>
         <td class="num hide-sm">${badgeCount(u) || ""}</td></tr>`).join("")}
       </table></div></section>`;
   }
@@ -167,15 +200,23 @@
   function viewDex() {
     const owners = {};
     users().forEach((u) => Object.keys(u.caught).forEach((nr) => (owners[nr] = (owners[nr] || 0) + 1)));
-    const seen = data.dex.filter((d) => owners[String(d.nr)]).length;
-    return `<section class="card"><h2>📖 Pokédex</h2>
-      <p class="muted small" style="margin-top:-4px">Tipp auf ein Pokémon für seinen Eintrag: Kampfwerte, Attacken, Typen und wer es schon hat.
-        Im Stream gefangen: <b>${seen} / ${total()}</b> Arten.</p>
-      <div class="dex">${data.dex.map((d) => {
-        const n = owners[String(d.nr)] || 0;
-        return `<a href="${monHref(d.nr)}" class="mon ${n ? "got" : "miss"}" style="--c:${TYPE_COLOR[d.types[0]] || "#999"}" title="${esc(d.name)}${n ? ` · ${n} ${n === 1 ? "Zuschauer hat" : "Zuschauer haben"} es` : ""}">
-          ${n ? `<span class="cnt">${n}👤</span>` : ""}${img(d.nr, false)}<div class="nr">#${d.nr}</div><div class="nm">${esc(d.name)}</div></a>`;
-      }).join("")}</div></section>`;
+    const tile = (d) => {
+      const n = owners[String(d.nr)] || 0;
+      return `<a href="${monHref(d.nr)}" class="mon ${n ? "got" : "miss"}" style="--c:${TYPE_COLOR[d.types[0]] || "#999"}" title="${esc(d.name)}${n ? ` · ${n} ${n === 1 ? "Zuschauer hat" : "Zuschauer haben"} es` : ""}">
+        ${n ? `<span class="cnt">${n}👤</span>` : ""}${img(d.nr, false)}<div class="nr">#${d.nr}</div><div class="nm">${esc(d.name)}</div></a>`;
+    };
+    return gens().map((g, i) => {
+      const list = data.dex.filter((d) => genOf(d.nr) === i + 1);
+      if (!list.length) return "";
+      const seen = list.filter((d) => owners[String(d.nr)]).length;
+      const title = gens().length > 1 ? `📖 ${i + 1}. Generation <span class="muted small">#${genStart(i)}–${g}</span>` : "📖 Pokédex";
+      const note = i === 0
+        ? "Tipp auf ein Pokémon für seinen Eintrag: Kampfwerte, Attacken, Typen und wer es schon hat."
+        : `🔒 Diese Pokémon spawnen erst für dich, wenn du alle ${gens()[i - 1] - genStart(i - 1) + 1} aus der ${i}. Generation gefangen hast.`;
+      return `<section class="card"><h2>${title}</h2>
+        <p class="muted small" style="margin-top:-4px">${note} Im Stream gefangen: <b>${seen} / ${list.length}</b> Arten.</p>
+        <div class="dex">${list.map(tile).join("")}</div></section>`;
+    }).join("");
   }
 
   // Wirksamkeit wie im Kampfsystem: stark ×1,5, schwach ×0,67 je Zieltyp

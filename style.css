@@ -111,6 +111,7 @@ a.plain { color: inherit; text-decoration: none; }
 .eff b { font-weight: 600; color: var(--muted); font-size: 14px; }
 .eff div { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 h3.sub { font-size: 15px; margin: 16px 0 8px; color: var(--muted); }
+.locked { background: var(--panel2); border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px; color: var(--muted); margin: 0; }
 .owners { display: flex; flex-wrap: wrap; gap: 6px; }
 .owners span { background: var(--panel2); border-radius: 99px; padding: 3px 10px; font-size: 14px; }
 .owners a { color: var(--fg); text-decoration: none; font-weight: 600; }
