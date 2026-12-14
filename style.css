@@ -130,5 +130,5 @@ h3.sub { font-size: 15px; margin: 16px 0 8px; color: var(--muted); }
   .mon-pics img.shiny { width: 52px; height: 52px; }
   .mon-nav { font-size: 13px; }
 }
-.home { display: inline-block; margin-bottom: 10px; font-size: 13px; color: var(--muted); text-decoration: none; }
+.home { display: table; margin-bottom: 10px; font-size: 13px; color: var(--muted); text-decoration: none; }
 .home:hover { color: var(--accent); }
