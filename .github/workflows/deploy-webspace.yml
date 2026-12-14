@@ -1,0 +1,53 @@
+# Ziel im Repo guru-pokedex: .github/workflows/deploy-webspace.yml
+# Lädt den Pokedex bei jedem Push auf main per rsync nach https://guru-cards.de/pokedex/
+#
+# Der Schlüssel (Secret CLAUDEKEY) ist auf dem Server eingeschränkt:
+# er darf nur per rsync hochladen und nur in den Ordner guru-cards.de/pokedex/
+# (siehe deploy/server/pokedex-rsync.sh im Website-Projekt).
+name: Deploy guru-cards.de/pokedex
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Während des Streams kommen viele Pushes kurz hintereinander:
+# Nur der neueste Lauf zählt, ältere werden abgebrochen.
+concurrency:
+  group: deploy-webspace
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HOST: host264.checkdomain.de
+      USER: wzhewddr
+      TARGET: guru-cards.de/pokedex/
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SSH vorbereiten
+        env:
+          KEY: ${{ secrets.CLAUDEKEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Fester Host-Schlüssel des Webspace (kein blindes ssh-keyscan)
+          echo "$HOST ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA2J4kTFEGzkr9WUeEacnvijxpedCFGQQlJtUoTK/DyS" > ~/.ssh/known_hosts
+
+      - name: Upload
+        run: |
+          rsync -rz --checksum \
+            --exclude='.git*' --exclude='.github/' --exclude='README*' \
+            -e "ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            ./ "$USER@$HOST:$TARGET"
+
+      - name: Aufräumen
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
