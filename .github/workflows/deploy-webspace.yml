@@ -43,10 +43,18 @@ jobs:
 
       - name: Upload
         run: |
-          rsync -rz --checksum \
-            --exclude='.git*' --exclude='.github/' --exclude='README*' \
-            -e "ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
-            ./ "$USER@$HOST:$TARGET"
+          # Bis zu 4 Versuche: Checkdomain ist per SSH gelegentlich kurz nicht erreichbar.
+          for versuch in 1 2 3 4; do
+            if rsync -rz --checksum --timeout=60 \
+                 --exclude='.git*' --exclude='.github/' --exclude='README*' \
+                 -e "ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20" \
+                 ./ "$USER@$HOST:$TARGET"; then
+              exit 0
+            fi
+            echo "Versuch $versuch fehlgeschlagen, neuer Versuch in $((versuch * 30)) s ..."
+            sleep $((versuch * 30))
+          done
+          exit 1
 
       - name: Aufräumen
         if: always()
