@@ -37,7 +37,7 @@
 
   // --- Auswertungen ---------------------------------------------------------
   const total = () => data.dex.length;
-  // Generationen (z. B. [151, 251]): die nächste ist erst nach allen Pokémon der vorigen fangbar
+  // Generationen (z. B. [151, 251, 386]): die nächste ist erst nach allen Pokémon der vorigen fangbar
   const gens = () => (data.gens && data.gens.length ? data.gens : [total()]);
   const genOf = (nr) => { const g = gens(); const i = g.findIndex((lim) => nr <= lim); return i < 0 ? g.length : i + 1; };
   const genStart = (i) => (i ? gens()[i - 1] + 1 : 1);
